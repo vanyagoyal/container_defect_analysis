@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glass Container Defect Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .bottle-area {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .bottle-area:hover {
+            fill: #3b82f6;
+            opacity: 0.8;
+        }
+        .bottle-area.selected {
+            fill: #ef4444;
+            stroke: #dc2626;
+            stroke-width: 2;
+        }
+        .analysis-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .cause-item {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .solution-item {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-full">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Glass Container Defect Analysis</h1>
+            <p class="text-lg text-gray-600">Professional quality control and defect diagnosis system</p>
+        </header>
+
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Bottle Selection Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Step 1: Select Bottle Area</h2>
+                <div class="flex justify-center mb-4">
+                    <svg width="200" height="300" viewBox="0 0 200 300" class="border-2 border-gray-200 rounded-lg">
+                        <!-- Bottle Finish/Neck -->
+                        <rect x="75" y="20" width="50" height="40" fill="#e5e7eb" class="bottle-area" data-area="finish" rx="5"/>
+                        <text x="100" y="45" text-anchor="middle" class="text-xs font-medium">Finish</text>
+                        
+                        <!-- Neck -->
+                        <rect x="80" y="60" width="40" height="30" fill="#e5e7eb" class="bottle-area" data-area="neck" rx="3"/>
+                        <text x="100" y="80" text-anchor="middle" class="text-xs font-medium">Neck</text>
+                        
+                        <!-- Shoulder -->
+                        <path d="M 70 90 L 130 90 L 140 120 L 60 120 Z" fill="#e5e7eb" class="bottle-area" data-area="shoulder"/>
+                        <text x="100" y="110" text-anchor="middle" class="text-xs font-medium">Shoulder</text>
+                        
+                        <!-- Body -->
+                        <rect x="60" y="120" width="80" height="120" fill="#e5e7eb" class="bottle-area" data-area="body" rx="5"/>
+                        <text x="100" y="185" text-anchor="middle" class="text-xs font-medium">Body</text>
+                        
+                        <!-- Heel -->
+                        <path d="M 60 240 L 140 240 L 130 260 L 70 260 Z" fill="#e5e7eb" class="bottle-area" data-area="heel"/>
+                        <text x="100" y="255" text-anchor="middle" class="text-xs font-medium">Heel</text>
+                        
+                        <!-- Base -->
+                        <rect x="70" y="260" width="60" height="20" fill="#e5e7eb" class="bottle-area" data-area="base" rx="3"/>
+                        <text x="100" y="275" text-anchor="middle" class="text-xs font-medium">Base</text>
+                    </svg>
+                </div>
+                <div id="selectedArea" class="text-center text-gray-600">
+                    Click on a bottle area to select it
+                </div>
+            </div>
+
+            <!-- Defect Selection Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Step 2: Select Defect Type</h2>
+                <div id="defectList" class="space-y-2">
+                    <p class="text-gray-500 italic">Please select a bottle area first</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Results Section -->
+        <div id="analysisSection" class="mt-8 hidden">
+            <div class="analysis-card rounded-xl shadow-lg p-6 text-white">
+                <h2 class="text-2xl font-semibold mb-4">Defect Analysis Results</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">🔍 Probable Causes</h3>
+                        <div id="causesList" class="space-y-2"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">🛠 Recommended Solutions</h3>
+                        <div id="solutionsList" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedArea = null;
+        let selectedDefect = null;
+
+        // Defect database with causes and solutions
+        const defectDatabase = {
+            finish: {
+                'Chipped Finish': {
+                    causes: ['Mold wear', 'Improper handling', 'Temperature variations', 'Glass composition issues'],
+                    solutions: ['Replace worn molds', 'Improve handling procedures', 'Stabilize forming temperature', 'Adjust glass batch composition']
+                },
+                'Rough Finish': {
+                    causes: ['Mold surface deterioration', 'Inadequate lubrication', 'Glass temperature too low'],
+                    solutions: ['Resurface molds', 'Apply proper mold lubricant', 'Increase glass temperature']
+                },
+                'Dimensional Variations': {
+                    causes: ['Mold misalignment', 'Uneven cooling', 'Inconsistent glass distribution'],
+                    solutions: ['Realign mold components', 'Optimize cooling system', 'Improve gob weight control']
+                }
+            },
+            neck: {
+                'Neck Ring Marks': {
+                    causes: ['Worn neck ring molds', 'Excessive pressure', 'Poor mold alignment'],
+                    solutions: ['Replace neck ring molds', 'Adjust forming pressure', 'Realign mold assembly']
+                },
+                'Wrinkles': {
+                    causes: ['Glass too cold', 'Uneven glass distribution', 'Mold temperature issues'],
+                    solutions: ['Increase glass temperature', 'Improve gob formation', 'Stabilize mold temperature']
+                },
+                'Thickness Variations': {
+                    causes: ['Inconsistent blow pressure', 'Uneven glass distribution', 'Mold wear'],
+                    solutions: ['Calibrate blow pressure', 'Optimize gob weight', 'Refurbish molds']
+                }
+            },
+            shoulder: {
+                'Shoulder Checks': {
+                    causes: ['Rapid cooling', 'Glass stress concentration', 'Mold design issues'],
+                    solutions: ['Adjust annealing cycle', 'Modify cooling rate', 'Redesign mold geometry']
+                },
+                'Surface Defects': {
+                    causes: ['Mold contamination', 'Poor glass quality', 'Inadequate forming conditions'],
+                    solutions: ['Clean molds thoroughly', 'Improve glass batch quality', 'Optimize forming parameters']
+                },
+                'Shape Distortion': {
+                    causes: ['Uneven cooling', 'Mold misalignment', 'Inconsistent glass viscosity'],
+                    solutions: ['Balance cooling system', 'Align mold properly', 'Control glass temperature']
+                }
+            },
+            body: {
+                'Body Checks': {
+                    causes: ['Thermal shock', 'Residual stress', 'Rapid temperature changes'],
+                    solutions: ['Improve annealing process', 'Control cooling rate', 'Stabilize furnace temperature']
+                },
+                'Thin Walls': {
+                    causes: ['Insufficient glass', 'Excessive blow pressure', 'Mold temperature too high'],
+                    solutions: ['Increase gob weight', 'Reduce blow pressure', 'Lower mold temperature']
+                },
+                'Thick Walls': {
+                    causes: ['Excess glass', 'Insufficient blow pressure', 'Mold temperature too low'],
+                    solutions: ['Reduce gob weight', 'Increase blow pressure', 'Raise mold temperature']
+                },
+                'Surface Blisters': {
+                    causes: ['Gas inclusions', 'Moisture in batch', 'Furnace atmosphere issues'],
+                    solutions: ['Improve glass refining', 'Dry raw materials', 'Control furnace atmosphere']
+                }
+            },
+            heel: {
+                'Heel Cracks': {
+                    causes: ['Stress concentration', 'Rapid cooling', 'Design geometry issues'],
+                    solutions: ['Modify heel design', 'Adjust cooling profile', 'Improve stress distribution']
+                },
+                'Uneven Thickness': {
+                    causes: ['Poor glass distribution', 'Mold wear', 'Forming pressure variations'],
+                    solutions: ['Optimize gob placement', 'Refurbish molds', 'Stabilize forming pressure']
+                }
+            },
+            base: {
+                'Base Defects': {
+                    causes: ['Mold cavity wear', 'Glass sticking', 'Improper venting'],
+                    solutions: ['Replace base plate', 'Improve mold release', 'Optimize vent design']
+                },
+                'Punt Variations': {
+                    causes: ['Mold misalignment', 'Inconsistent forming', 'Wear patterns'],
+                    solutions: ['Realign mold components', 'Standardize forming cycle', 'Regular mold maintenance']
+                },
+                'Base Thickness Issues': {
+                    causes: ['Uneven glass flow', 'Mold temperature variations', 'Pressure inconsistencies'],
+                    solutions: ['Improve glass distribution', 'Control mold temperature', 'Calibrate pressure systems']
+                }
+            }
+        };
+
+        // Handle bottle area selection
+        document.querySelectorAll('.bottle-area').forEach(area => {
+            area.addEventListener('click', function() {
+                // Remove previous selection
+                document.querySelectorAll('.bottle-area').forEach(a => a.classList.remove('selected'));
+                
+                // Select current area
+                this.classList.add('selected');
+                selectedArea = this.dataset.area;
+                
+                // Update selected area display
+                document.getElementById('selectedArea').innerHTML = 
+                    <span class="text-blue-600 font-semibold">Selected: ${selectedArea.charAt(0).toUpperCase() + selectedArea.slice(1)}</span>;
+                
+                // Update defect list
+                updateDefectList();
+                
+                // Hide analysis section
+                document.getElementById('analysisSection').classList.add('hidden');
+            });
+        });
+
+        function updateDefectList() {
+            const defectList = document.getElementById('defectList');
+            const defects = defectDatabase[selectedArea];
+            
+            defectList.innerHTML = '';
+            
+            Object.keys(defects).forEach(defect => {
+                const button = document.createElement('button');
+                button.className = 'w-full text-left p-3 bg-gray-50 hover:bg-blue-50 rounded-lg border border-gray-200 hover:border-blue-300 transition-all duration-200';
+                button.textContent = defect;
+                button.addEventListener('click', () => selectDefect(defect));
+                defectList.appendChild(button);
+            });
+        }
+
+        function selectDefect(defect) {
+            selectedDefect = defect;
+            
+            // Highlight selected defect
+            document.querySelectorAll('#defectList button').forEach(btn => {
+                btn.classList.remove('bg-blue-100', 'border-blue-400');
+                btn.classList.add('bg-gray-50', 'border-gray-200');
+            });
+            
+            event.target.classList.remove('bg-gray-50', 'border-gray-200');
+            event.target.classList.add('bg-blue-100', 'border-blue-400');
+            
+            // Show analysis
+            showAnalysis();
+        }
+
+        function showAnalysis() {
+            const defectData = defectDatabase[selectedArea][selectedDefect];
+            const analysisSection = document.getElementById('analysisSection');
+            const causesList = document.getElementById('causesList');
+            const solutionsList = document.getElementById('solutionsList');
+            
+            // Clear previous results
+            causesList.innerHTML = '';
+            solutionsList.innerHTML = '';
+            
+            // Add causes
+            defectData.causes.forEach(cause => {
+                const causeDiv = document.createElement('div');
+                causeDiv.className = 'cause-item p-3 rounded-lg text-white shadow-md';
+                causeDiv.textContent = cause;
+                causesList.appendChild(causeDiv);
+            });
+            
+            // Add solutions
+            defectData.solutions.forEach(solution => {
+                const solutionDiv = document.createElement('div');
+                solutionDiv.className = 'solution-item p-3 rounded-lg text-white shadow-md';
+                solutionDiv.textContent = solution;
+                solutionsList.appendChild(solutionDiv);
+            });
+            
+            // Show analysis section
+            analysisSection.classList.remove('hidden');
+            
+            // Scroll to analysis
+            analysisSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99079d85d1e08af1',t:'MTc2MDc4NjEwMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
